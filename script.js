@@ -8,7 +8,7 @@ const IMAGENES_AUTOS = [
 ];
 
 // ---------------------------------------------
-// Navegación entre secciones
+// Navegación entre secciones + soporte de gesto/botón "atrás"
 // ---------------------------------------------
 function ocultarTodo() {
   document.getElementById('menu').classList.add('oculto');
@@ -17,29 +17,43 @@ function ocultarTodo() {
   document.getElementById('actualizarSection').classList.add('oculto');
 }
 
-function volverMenu() {
+function irASeccion(seccion, guardarHistorial = true) {
   ocultarTodo();
-  document.getElementById('menu').classList.remove('oculto');
+
+  if (seccion === 'formulario') {
+    document.getElementById('formulario').classList.remove('oculto');
+    document.getElementById('mensajeExito').classList.add('oculto');
+  } else if (seccion === 'autos') {
+    document.getElementById('autosContainer').classList.remove('oculto');
+    renderAutos();
+  } else if (seccion === 'actualizar') {
+    document.getElementById('actualizarSection').classList.remove('oculto');
+    document.getElementById('edicionPuestos').classList.add('oculto');
+    document.getElementById('errorBusqueda').classList.add('oculto');
+  } else {
+    seccion = 'menu';
+    document.getElementById('menu').classList.remove('oculto');
+  }
+
+  if (guardarHistorial) {
+    history.pushState({ seccion }, '', '#' + seccion);
+  }
 }
 
-function mostrarFormulario() {
-  ocultarTodo();
-  document.getElementById('formulario').classList.remove('oculto');
-  document.getElementById('mensajeExito').classList.add('oculto');
-}
+// El botón/gesto de "atrás" del celular navega dentro de la app
+window.addEventListener('popstate', (e) => {
+  const seccion = (e.state && e.state.seccion) || 'menu';
+  irASeccion(seccion, false);
+});
 
-function mostrarActualizar() {
-  ocultarTodo();
-  document.getElementById('actualizarSection').classList.remove('oculto');
-  document.getElementById('edicionPuestos').classList.add('oculto');
-  document.getElementById('errorBusqueda').classList.add('oculto');
-}
+// Estado inicial en el historial
+history.replaceState({ seccion: 'menu' }, '', '#menu');
 
-function mostrarAutos() {
-  ocultarTodo();
-  document.getElementById('autosContainer').classList.remove('oculto');
-  renderAutos();
-}
+// Wrappers usados directamente en el HTML (mantiene los nombres originales)
+function volverMenu() { irASeccion('menu'); }
+function mostrarFormulario() { irASeccion('formulario'); }
+function mostrarActualizar() { irASeccion('actualizar'); }
+function mostrarAutos() { irASeccion('autos'); }
 
 // ---------------------------------------------
 // Utilidad: generar código de edición aleatorio
@@ -132,6 +146,23 @@ document.getElementById('autoForm').addEventListener('submit', async function (e
   btnGuardar.textContent = 'Guardando...';
 
   try {
+    // Verificar que la placa no esté ya registrada
+    const { data: existente, error: errorConsulta } = await supabaseClient
+      .from('autos')
+      .select('id')
+      .eq('placa', placa)
+      .maybeSingle();
+
+    if (errorConsulta) throw errorConsulta;
+
+    if (existente) {
+      mensaje.innerHTML = '⚠️ Esta placa ya está registrada. Si quieres actualizar tus puestos disponibles, usa la opción "¿Ya registraste tu vehículo?" en el menú principal.';
+      mensaje.classList.remove('oculto');
+      btnGuardar.disabled = false;
+      btnGuardar.textContent = 'Guardar registro';
+      return;
+    }
+
     let imagenUrl = null;
 
     // Si subió foto, se sube al bucket de Supabase Storage (ya comprimida a JPEG)
@@ -264,6 +295,8 @@ async function guardarPuestosActualizados() {
 // ---------------------------------------------
 // Render de tarjetas de autos (SELECT en Supabase)
 // ---------------------------------------------
+let autosCache = [];
+
 async function renderAutos() {
   const lista = document.getElementById('autosLista');
   const sinAutos = document.getElementById('sinAutos');
@@ -287,11 +320,39 @@ async function renderAutos() {
     return;
   }
 
+  // Disponibles primero, cupo lleno al final
+  autosCache = (autos || []).sort((a, b) => {
+    const aLleno = a.puestos_disponibles <= 0 ? 1 : 0;
+    const bLleno = b.puestos_disponibles <= 0 ? 1 : 0;
+    if (aLleno !== bLleno) return aLleno - bLleno;
+    return new Date(b.created_at) - new Date(a.created_at);
+  });
+
+  pintarAutos(autosCache);
+}
+
+function pintarAutos(autos) {
+  const lista = document.getElementById('autosLista');
+  const sinAutos = document.getElementById('sinAutos');
+  const contador = document.getElementById('contadorGeneral');
+
+  lista.innerHTML = '';
+
+  const totalVehiculos = autosCache.length;
+  const totalPuestos = autosCache.reduce((sum, a) => sum + Math.max(a.puestos_disponibles, 0), 0);
+  contador.textContent = totalVehiculos > 0
+    ? `${totalVehiculos} vehículo(s) registrados · ${totalPuestos} puesto(s) disponibles en total`
+    : '';
+
   if (!autos || autos.length === 0) {
-    sinAutos.textContent = 'Aún no hay vehículos registrados. ¡Vuelve pronto!';
+    sinAutos.textContent = autosCache.length === 0
+      ? 'Aún no hay vehículos registrados. ¡Vuelve pronto!'
+      : 'No hay vehículos en ese barrio.';
     sinAutos.classList.remove('oculto');
     return;
   }
+
+  sinAutos.classList.add('oculto');
 
   autos.forEach(auto => {
     const lleno = auto.puestos_disponibles <= 0;
@@ -313,3 +374,30 @@ async function renderAutos() {
     lista.appendChild(card);
   });
 }
+
+// ---------------------------------------------
+// Buscador por barrio (filtra sobre lo ya cargado)
+// ---------------------------------------------
+document.getElementById('buscarBarrio').addEventListener('input', function () {
+  const texto = this.value.trim().toLowerCase();
+  if (!texto) {
+    pintarAutos(autosCache);
+    return;
+  }
+  const filtrados = autosCache.filter(a => a.barrio.toLowerCase().includes(texto));
+  pintarAutos(filtrados);
+});
+
+// ---------------------------------------------
+// Tiempo real: refresca la lista automáticamente
+// cuando alguien registra, actualiza o elimina un auto
+// ---------------------------------------------
+supabaseClient
+  .channel('autos-cambios')
+  .on('postgres_changes', { event: '*', schema: 'public', table: 'autos' }, () => {
+    const autosContainer = document.getElementById('autosContainer');
+    if (!autosContainer.classList.contains('oculto')) {
+      renderAutos();
+    }
+  })
+  .subscribe();

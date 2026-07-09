@@ -58,9 +58,9 @@ header h1 {
 
 .opcion-card {
   background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(8px) saturate(180%);
-  -webkit-backdrop-filter: blur(8px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(12px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 16px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
   padding: 25px 20px;
@@ -121,9 +121,9 @@ header h1 {
   max-width: 400px;
   margin: 10px auto 30px;
   background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(8px) saturate(180%);
-  -webkit-backdrop-filter: blur(8px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(12px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: 12px;
   color: #fff;
   font-size: 13px;
@@ -348,6 +348,32 @@ header h1 {
   color: #f0f4f8;
   margin-top: 30px;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+.buscador-barrio {
+  display: block;
+  width: 100%;
+  max-width: 400px;
+  margin: 18px auto 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.4);
+  background: rgba(255,255,255,0.85);
+  font-size: 14px;
+}
+
+.buscador-barrio:focus {
+  outline: none;
+  border-color: #2b6cb0;
+}
+
+.contador-general {
+  text-align: center;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+  margin: 0 0 10px;
 }
 
 /* RESPONSIVE - MÓVILES */
