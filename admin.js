@@ -67,20 +67,46 @@ async function cargarRegistros() {
 
   contenedor.innerHTML = '';
   autos.forEach(auto => {
+    const fecha = new Date(auto.created_at).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     const card = document.createElement('div');
     card.className = 'admin-card';
     card.innerHTML = `
-      <img src="${auto.imagen_url}" alt="Vehículo" onerror="this.src='https://via.placeholder.com/90x70?text=Auto'">
+      <div class="admin-card-top">
+        <img src="${auto.imagen_url}" alt="Vehículo" onerror="this.src='https://via.placeholder.com/110x85?text=Auto'">
+        <div class="admin-card-encabezado">
+          <span class="placa-grande">${auto.placa}</span>
+          <span class="fecha-registro">Registrado: ${fecha}</span>
+        </div>
+      </div>
       <div class="campos">
-        <input type="text" data-campo="nombre_conductor" value="${auto.nombre_conductor}" placeholder="Nombre">
-        <input type="text" data-campo="placa" value="${auto.placa}" placeholder="Placa">
-        <input type="text" data-campo="celular" value="${auto.celular}" placeholder="Celular">
-        <input type="text" data-campo="barrio" value="${auto.barrio}" placeholder="Barrio">
-        <input type="number" data-campo="puestos_disponibles" value="${auto.puestos_disponibles}" min="0" max="${auto.puestos_totales}" placeholder="Puestos disponibles">
+        <div class="campo-item">
+          <label>Nombre del conductor</label>
+          <input type="text" data-campo="nombre_conductor" value="${auto.nombre_conductor}">
+        </div>
+        <div class="campo-item">
+          <label>Placa</label>
+          <input type="text" data-campo="placa" value="${auto.placa}">
+        </div>
+        <div class="campo-item">
+          <label>Celular</label>
+          <input type="text" data-campo="celular" value="${auto.celular}">
+        </div>
+        <div class="campo-item">
+          <label>Barrio</label>
+          <input type="text" data-campo="barrio" value="${auto.barrio}">
+        </div>
+        <div class="campo-item">
+          <label>Puestos disponibles (de ${auto.puestos_totales} totales)</label>
+          <input type="number" data-campo="puestos_disponibles" value="${auto.puestos_disponibles}" min="0" max="${auto.puestos_totales}">
+        </div>
+        <div class="campo-item">
+          <label>Código de edición</label>
+          <input type="text" value="${auto.codigo_edicion}" disabled>
+        </div>
       </div>
       <div class="admin-acciones">
-        <button class="btn-guardar-fila" onclick="guardarFila('${auto.id}', this)">Guardar</button>
-        <button class="btn-eliminar-fila" onclick="eliminarFila('${auto.id}')">Eliminar</button>
+        <button class="btn-guardar-fila" onclick="guardarFila('${auto.id}', this)">Guardar cambios</button>
+        <button class="btn-eliminar-fila" onclick="eliminarFila('${auto.id}')">Eliminar registro</button>
       </div>
     `;
     contenedor.appendChild(card);

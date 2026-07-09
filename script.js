@@ -49,11 +49,45 @@ function generarCodigo() {
 }
 
 // ---------------------------------------------
+// Comprimir y convertir la foto a JPEG liviano
+// (soluciona fotos pesadas o en formatos raros de celular)
+// ---------------------------------------------
+function comprimirImagen(file, maxAncho = 1000, calidad = 0.7) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        let width = img.width;
+        let height = img.height;
+        if (width > maxAncho) {
+          height = Math.round(height * (maxAncho / width));
+          width = maxAncho;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob((blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error('No se pudo comprimir la imagen'));
+        }, 'image/jpeg', calidad);
+      };
+      img.onerror = () => reject(new Error('No se pudo leer la imagen'));
+      img.src = e.target.result;
+    };
+    reader.onerror = () => reject(new Error('No se pudo leer el archivo'));
+    reader.readAsDataURL(file);
+  });
+}
+
+// ---------------------------------------------
 // Vista previa de la foto subida
 // ---------------------------------------------
 let archivoFoto = null;
 
-document.getElementById('foto').addEventListener('change', function (e) {
+document.getElementById('foto').addEventListener('change', async function (e) {
   const file = e.target.files[0];
   const preview = document.getElementById('previewFoto');
 
@@ -63,21 +97,18 @@ document.getElementById('foto').addEventListener('change', function (e) {
     return;
   }
 
-  if (file.size > 2 * 1024 * 1024) {
-    alert('La foto es muy pesada. Por favor elige una imagen de menos de 2MB.');
+  try {
+    const comprimida = await comprimirImagen(file);
+    archivoFoto = comprimida;
+    preview.src = URL.createObjectURL(comprimida);
+    preview.classList.remove('oculto');
+  } catch (err) {
+    console.error(err);
+    alert('No se pudo procesar esa foto. Intenta con otra imagen.');
     e.target.value = '';
     archivoFoto = null;
     preview.classList.add('oculto');
-    return;
   }
-
-  archivoFoto = file;
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    preview.src = ev.target.result;
-    preview.classList.remove('oculto');
-  };
-  reader.readAsDataURL(file);
 });
 
 // ---------------------------------------------
@@ -103,13 +134,13 @@ document.getElementById('autoForm').addEventListener('submit', async function (e
   try {
     let imagenUrl = null;
 
-    // Si subió foto, se sube al bucket de Supabase Storage
+    // Si subió foto, se sube al bucket de Supabase Storage (ya comprimida a JPEG)
     if (archivoFoto) {
-      const nombreArchivo = `${Date.now()}_${placa}.${archivoFoto.name.split('.').pop()}`;
+      const nombreArchivo = `${Date.now()}_${placa}.jpg`;
       const { data: subida, error: errorSubida } = await supabaseClient
         .storage
         .from('fotos-autos')
-        .upload(nombreArchivo, archivoFoto);
+        .upload(nombreArchivo, archivoFoto, { contentType: 'image/jpeg' });
 
       if (errorSubida) throw errorSubida;
 
