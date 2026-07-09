@@ -4,14 +4,18 @@
 
 body {
   font-family: 'Segoe UI', Arial, sans-serif;
-  background: #f4f6f8;
   margin: 0;
   padding: 0;
   color: #222;
+  background:
+    linear-gradient(rgba(8, 20, 45, 0.6), rgba(8, 20, 45, 0.6)),
+    url('fondo-evento.jpg') no-repeat center top fixed;
+  background-size: cover;
+  min-height: 100vh;
 }
 
 header {
-  background: linear-gradient(135deg, #2b6cb0, #2c5282);
+  background: transparent;
   color: #fff;
   padding: 30px 20px;
   text-align: center;
@@ -21,12 +25,14 @@ header h1 {
   margin: 0 0 6px 0;
   font-size: 26px;
   letter-spacing: 0.5px;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
 }
 
 .subtitle {
   margin: 0;
-  opacity: 0.9;
+  opacity: 0.95;
   font-size: 14px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
 }
 
 .oculto {
@@ -51,9 +57,12 @@ header h1 {
 }
 
 .opcion-card {
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px) saturate(180%);
+  -webkit-backdrop-filter: blur(10px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
   padding: 25px 20px;
   max-width: 300px;
   width: 100%;
@@ -62,9 +71,10 @@ header h1 {
 
 .descripcion {
   font-size: 13px;
-  color: #666;
+  color: #f0f4f8;
   margin-top: 12px;
   line-height: 1.5;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
 .btn {
@@ -110,26 +120,31 @@ header h1 {
   width: 100%;
   max-width: 400px;
   margin: 10px auto 30px;
-  background: #edf2f7;
-  border: 1px dashed #a0aec0;
-  border-radius: 8px;
-  color: #2b6cb0;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 12px;
+  color: #fff;
   font-size: 13px;
   font-weight: 600;
-  padding: 12px 16px;
+  padding: 14px 16px;
   text-decoration: none;
   cursor: pointer;
   text-align: center;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
 }
 
 .btn-volver {
   background: none;
   border: none;
-  color: #2b6cb0;
+  color: #fff;
   font-size: 14px;
   cursor: pointer;
   margin: 15px 20px 0;
   padding: 0;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
 /* FORMULARIOS */
@@ -256,7 +271,8 @@ header h1 {
 
 .autos-container h2 {
   text-align: center;
-  color: #2c5282;
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 }
 
 .autos-grid {
@@ -323,8 +339,9 @@ header h1 {
 
 .mensaje-vacio {
   text-align: center;
-  color: #888;
+  color: #f0f4f8;
   margin-top: 30px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
 /* RESPONSIVE - MÓVILES */
