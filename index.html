@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dios Es Tu Esperanza - Transporte al Evento</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header>
+    <h1>DIOS ES TU ESPERANZA</h1>
+    <p class="subtitle">Coordina tu transporte al Estadio Cacique Jamundí</p>
+  </header>
+
+  <!-- MENU PRINCIPAL -->
+  <section class="menu" id="menu">
+    <div class="opciones-fila">
+      <div class="opcion-card">
+        <button class="btn btn-primary" onclick="mostrarFormulario()">Tengo auto</button>
+        <p class="descripcion">Si dispones de vehículo propio y deseas ofrecer transporte compartido a otros asistentes, registra tu vehículo y la capacidad disponible.</p>
+      </div>
+
+      <div class="opcion-card">
+        <button class="btn btn-secondary" onclick="mostrarAutos()">Estoy buscando puesto</button>
+        <p class="descripcion">Si requieres movilizarte al evento y no cuentas con transporte propio, consulta los vehículos disponibles y contacta al conductor de tu zona.</p>
+      </div>
+    </div>
+
+    <button class="btn-link" onclick="mostrarActualizar()">¿Ya registraste tu vehículo? Actualiza tus puestos disponibles</button>
+  </section>
+
+  <!-- FORMULARIO DE REGISTRO -->
+  <section class="formulario oculto" id="formulario">
+    <button class="btn-volver" onclick="volverMenu()">← Volver</button>
+    <h2>Registrar Vehículo</h2>
+    <form id="autoForm">
+      <label for="nombreConductor">Nombre del conductor</label>
+      <input type="text" id="nombreConductor" placeholder="Ej: Juan Pérez" required>
+
+      <label for="placa">Placa</label>
+      <input type="text" id="placa" placeholder="Ej: ABC123" required maxlength="8">
+
+      <label for="celular">Celular</label>
+      <input type="tel" id="celular" placeholder="Ej: 3001234567" required pattern="[0-9]{7,10}">
+
+      <label for="barrio">Barrio</label>
+      <input type="text" id="barrio" placeholder="Ej: San Fernando" required>
+
+      <label for="puestos">Puestos disponibles</label>
+      <input type="number" id="puestos" placeholder="Ej: 3" required min="1" max="10">
+
+      <label for="foto">Foto del carro (opcional)</label>
+      <input type="file" id="foto" accept="image/*">
+      <img id="previewFoto" class="oculto" alt="Vista previa">
+
+      <button type="submit" class="btn btn-primary" id="btnGuardar">Guardar registro</button>
+    </form>
+    <p id="mensajeExito" class="mensaje-exito oculto"></p>
+  </section>
+
+  <!-- ACTUALIZAR PUESTOS -->
+  <section class="formulario oculto" id="actualizarSection">
+    <button class="btn-volver" onclick="volverMenu()">← Volver</button>
+    <h2>Actualizar puestos disponibles</h2>
+    <form id="buscarForm">
+      <label for="buscarPlaca">Placa</label>
+      <input type="text" id="buscarPlaca" placeholder="Ej: ABC123" required>
+
+      <label for="buscarCodigo">Código de edición</label>
+      <input type="text" id="buscarCodigo" placeholder="El código que recibiste al registrarte" required>
+
+      <button type="submit" class="btn btn-primary">Buscar mi registro</button>
+    </form>
+    <p id="errorBusqueda" class="mensaje-error oculto"></p>
+
+    <div id="edicionPuestos" class="oculto">
+      <h3 id="edicionTitulo"></h3>
+      <div class="contador-puestos">
+        <button type="button" class="btn-contador" onclick="cambiarPuestos(-1)">−</button>
+        <span id="valorPuestos">0</span>
+        <button type="button" class="btn-contador" onclick="cambiarPuestos(1)">+</button>
+      </div>
+      <button class="btn btn-primary" onclick="guardarPuestosActualizados()">Guardar cambios</button>
+      <p id="mensajeActualizado" class="mensaje-exito oculto">✅ Puestos actualizados</p>
+    </div>
+  </section>
+
+  <!-- LISTADO DE AUTOS DISPONIBLES -->
+  <section class="autos-container oculto" id="autosContainer">
+    <button class="btn-volver" onclick="volverMenu()">← Volver</button>
+    <h2>Vehículos disponibles</h2>
+    <p id="cargando" class="mensaje-vacio">Cargando vehículos...</p>
+    <div id="autosLista" class="autos-grid"></div>
+    <p id="sinAutos" class="mensaje-vacio oculto">Aún no hay vehículos registrados. ¡Vuelve pronto!</p>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
