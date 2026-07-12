@@ -35,6 +35,67 @@ function mostrarPanel(email) {
   document.getElementById('panelAdmin').classList.remove('oculto');
   document.getElementById('usuarioActivo').textContent = `Sesión activa: ${email}`;
   cargarRegistros();
+  cargarEstadoRegistros();
+}
+
+// ---------------------------------------------
+// Abrir / cerrar registros de vehículos
+// ---------------------------------------------
+async function cargarEstadoRegistros() {
+  const { data, error } = await supabaseClient
+    .from('configuracion')
+    .select('registros_abiertos')
+    .eq('id', 1)
+    .maybeSingle();
+
+  const estadoTexto = document.getElementById('estadoTexto');
+  const btn = document.getElementById('btnToggleRegistros');
+
+  if (error || !data) {
+    estadoTexto.textContent = 'No se pudo cargar el estado de registros.';
+    btn.classList.add('oculto');
+    return;
+  }
+
+  pintarEstadoRegistros(data.registros_abiertos);
+}
+
+function pintarEstadoRegistros(abiertos) {
+  const estadoTexto = document.getElementById('estadoTexto');
+  const btn = document.getElementById('btnToggleRegistros');
+
+  estadoTexto.innerHTML = abiertos
+    ? `Registros de vehículos: <span class="badge-abierto">ABIERTOS</span><span>Cualquiera puede registrar un nuevo vehículo</span>`
+    : `Registros de vehículos: <span class="badge-cerrado">CERRADOS</span><span>Nadie puede registrar vehículos nuevos (los ya registrados siguen visibles)</span>`;
+
+  btn.textContent = abiertos ? 'Cerrar registros' : 'Abrir registros';
+  btn.style.background = abiertos ? '#e53e3e' : '#38a169';
+  btn.dataset.estadoActual = abiertos ? 'true' : 'false';
+}
+
+async function alternarRegistros() {
+  const btn = document.getElementById('btnToggleRegistros');
+  const estadoActual = btn.dataset.estadoActual === 'true';
+  const nuevoEstado = !estadoActual;
+
+  btn.disabled = true;
+  btn.textContent = 'Guardando...';
+
+  const { error } = await supabaseClient
+    .from('configuracion')
+    .update({ registros_abiertos: nuevoEstado })
+    .eq('id', 1);
+
+  btn.disabled = false;
+
+  if (error) {
+    console.error(error);
+    alert('No se pudo cambiar el estado. Intenta de nuevo.');
+    pintarEstadoRegistros(estadoActual);
+    return;
+  }
+
+  pintarEstadoRegistros(nuevoEstado);
 }
 
 async function cerrarSesion() {

@@ -51,9 +51,45 @@ history.replaceState({ seccion: 'menu' }, '', '#menu');
 
 // Wrappers usados directamente en el HTML (mantiene los nombres originales)
 function volverMenu() { irASeccion('menu'); }
-function mostrarFormulario() { irASeccion('formulario'); }
+function mostrarFormulario() {
+  verificarRegistrosAbiertos().then(abiertos => {
+    if (!abiertos) {
+      alert('Los registros de vehículos están cerrados por el momento. Puedes seguir consultando los vehículos ya disponibles.');
+      return;
+    }
+    irASeccion('formulario');
+  });
+}
 function mostrarActualizar() { irASeccion('actualizar'); }
 function mostrarAutos() { irASeccion('autos'); }
+
+// ---------------------------------------------
+// Verificar si los registros de vehículos están abiertos
+// (lo controla el administrador desde el panel admin)
+// ---------------------------------------------
+async function verificarRegistrosAbiertos() {
+  const { data, error } = await supabaseClient
+    .from('configuracion')
+    .select('registros_abiertos')
+    .eq('id', 1)
+    .maybeSingle();
+
+  if (error || !data) return true; // si falla la consulta, no bloquear por error técnico
+  return data.registros_abiertos;
+}
+
+// Al cargar la página, si los registros están cerrados,
+// se marca visualmente el botón "Tengo auto"
+(async function marcarEstadoBoton() {
+  const abiertos = await verificarRegistrosAbiertos();
+  if (!abiertos) {
+    const btn = document.querySelector('.opcion-card .btn-primary');
+    if (btn) {
+      btn.textContent = 'Registros cerrados';
+      btn.classList.add('btn-deshabilitado');
+    }
+  }
+})();
 
 // ---------------------------------------------
 // Utilidad: generar código de edición aleatorio
@@ -141,6 +177,13 @@ document.getElementById('autoForm').addEventListener('submit', async function (e
   const puestos = parseInt(document.getElementById('puestos').value, 10);
 
   if (!nombreConductor || !placa || !celular || !barrio || !puestos) return;
+
+  const registrosAbiertos = await verificarRegistrosAbiertos();
+  if (!registrosAbiertos) {
+    mensaje.innerHTML = '⚠️ Los registros de vehículos están cerrados por el momento.';
+    mensaje.classList.remove('oculto');
+    return;
+  }
 
   btnGuardar.disabled = true;
   btnGuardar.textContent = 'Guardando...';
@@ -260,7 +303,49 @@ document.getElementById('buscarForm').addEventListener('submit', async function 
   document.getElementById('valorPuestos').textContent = puestosTemporal;
   document.getElementById('mensajeActualizado').classList.add('oculto');
   edicionPuestos.classList.remove('oculto');
+
+  cargarSolicitudes(placa, codigo);
 });
+
+// ---------------------------------------------
+// Solicitudes de puesto recibidas por el conductor
+// ---------------------------------------------
+async function cargarSolicitudes(placa, codigo) {
+  const wrapper = document.getElementById('solicitudesPendientes');
+  const contenedor = document.getElementById('listaSolicitudes');
+
+  const { data, error } = await supabaseClient.rpc('obtener_solicitudes', {
+    p_placa: placa,
+    p_codigo: codigo
+  });
+
+  contenedor.innerHTML = '';
+
+  if (error) {
+    console.error(error);
+    wrapper.classList.add('oculto');
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    contenedor.innerHTML = '<p class="mensaje-vacio-solicitud">Aún no tienes solicitudes de puesto.</p>';
+  } else {
+    data.forEach(s => {
+      const item = document.createElement('div');
+      item.className = 'solicitud-item';
+      item.innerHTML = `
+        <div>
+          <strong>${s.nombre_solicitante}</strong>
+          <span>${s.celular_solicitante}</span>
+        </div>
+        <a class="btn-whatsapp" href="https://wa.me/57${s.celular_solicitante}" target="_blank" rel="noopener">Contactar por WhatsApp</a>
+      `;
+      contenedor.appendChild(item);
+    });
+  }
+
+  wrapper.classList.remove('oculto');
+}
 
 function cambiarPuestos(delta) {
   if (!registroActual) return;
@@ -364,16 +449,79 @@ function pintarAutos(autos) {
         <strong>${auto.nombre_conductor}</strong>
         <span>Barrio: ${auto.barrio}</span>
         <span>Placa: ${auto.placa}</span>
-        <span>Celular: ${auto.celular}</span>
         ${lleno
           ? `<span class="badge badge-lleno">CUPO LLENO</span>`
           : `<span class="badge badge-disponible">${auto.puestos_disponibles} puesto(s) disponibles</span>`
         }
+        <button class="btn-solicitar" data-auto-id="${auto.id}" data-nombre="${auto.nombre_conductor}" data-barrio="${auto.barrio}" ${lleno ? 'disabled' : ''}>
+          ${lleno ? 'Cupo lleno' : 'Solicitar puesto'}
+        </button>
       </div>
     `;
     lista.appendChild(card);
   });
 }
+
+// Delegación de clics para el botón "Solicitar puesto"
+document.getElementById('autosLista').addEventListener('click', function (e) {
+  const btn = e.target.closest('.btn-solicitar');
+  if (!btn || btn.disabled) return;
+  abrirModalSolicitud(btn.dataset.autoId, btn.dataset.nombre, btn.dataset.barrio);
+});
+
+// ---------------------------------------------
+// Modal: solicitar puesto (el celular del conductor
+// nunca se muestra ni se envía al solicitante)
+// ---------------------------------------------
+let autoSeleccionadoId = null;
+
+function abrirModalSolicitud(autoId, nombreConductor, barrio) {
+  autoSeleccionadoId = autoId;
+  document.getElementById('modalAutoInfo').textContent = `${nombreConductor} · Barrio ${barrio}`;
+  document.getElementById('solicitudForm').reset();
+  document.getElementById('solicitudForm').classList.remove('oculto');
+  document.getElementById('mensajeSolicitud').classList.add('oculto');
+  document.getElementById('modalSolicitud').classList.remove('oculto');
+}
+
+function cerrarModalSolicitud() {
+  document.getElementById('modalSolicitud').classList.add('oculto');
+}
+
+document.getElementById('solicitudForm').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  if (!autoSeleccionadoId) return;
+
+  const nombre = document.getElementById('solicitanteNombre').value.trim();
+  const celular = document.getElementById('solicitanteCelular').value.trim();
+  const mensaje = document.getElementById('mensajeSolicitud');
+  const btn = this.querySelector('button[type="submit"]');
+
+  if (!nombre || !celular) return;
+
+  btn.disabled = true;
+  btn.textContent = 'Enviando...';
+
+  const { error } = await supabaseClient
+    .from('solicitudes')
+    .insert([{
+      auto_id: autoSeleccionadoId,
+      nombre_solicitante: nombre,
+      celular_solicitante: celular
+    }]);
+
+  btn.disabled = false;
+  btn.textContent = 'Enviar solicitud';
+
+  if (error) {
+    console.error(error);
+    mensaje.textContent = '❌ No se pudo enviar la solicitud. Intenta de nuevo.';
+  } else {
+    this.classList.add('oculto');
+    mensaje.textContent = '✅ Tu solicitud fue enviada. Está pendiente a que el conductor se comunique contigo.';
+  }
+  mensaje.classList.remove('oculto');
+});
 
 // ---------------------------------------------
 // Buscador por barrio (filtra sobre lo ya cargado)
