@@ -416,6 +416,32 @@ header h1 {
   margin-bottom: 10px;
 }
 
+.modal-box label {
+  display: block;
+  margin: 14px 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #444;
+}
+
+.modal-box input {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.modal-box input:focus {
+  outline: none;
+  border-color: #2b6cb0;
+}
+
+.modal-box button[type="submit"] {
+  margin-top: 20px;
+}
+
 .btn-cerrar-modal {
   position: absolute;
   top: 12px;

@@ -84,6 +84,11 @@
       <button class="btn btn-primary" onclick="guardarPuestosActualizados()">Guardar cambios</button>
       <p id="mensajeActualizado" class="mensaje-exito oculto">✅ Puestos actualizados</p>
     </div>
+
+    <div id="solicitudesPendientes" class="oculto">
+      <h3 class="titulo-solicitudes">Solicitudes de puesto</h3>
+      <div id="listaSolicitudes"></div>
+    </div>
   </section>
 
   <!-- LISTADO DE AUTOS DISPONIBLES -->
@@ -98,6 +103,25 @@
     <div id="autosLista" class="autos-grid"></div>
     <p id="sinAutos" class="mensaje-vacio oculto">Aún no hay vehículos registrados. ¡Vuelve pronto!</p>
   </section>
+
+  <!-- MODAL: Solicitar puesto -->
+  <div class="modal-overlay oculto" id="modalSolicitud">
+    <div class="modal-box">
+      <button class="btn-cerrar-modal" onclick="cerrarModalSolicitud()">✕</button>
+      <h3>Solicitar puesto</h3>
+      <p id="modalAutoInfo" class="modal-info"></p>
+      <form id="solicitudForm">
+        <label for="solicitanteNombre">Tu nombre</label>
+        <input type="text" id="solicitanteNombre" required>
+
+        <label for="solicitanteCelular">Tu celular</label>
+        <input type="tel" id="solicitanteCelular" placeholder="Ej: 3001234567" required pattern="[0-9]{7,10}">
+
+        <button type="submit" class="btn btn-primary">Enviar solicitud</button>
+      </form>
+      <p id="mensajeSolicitud" class="mensaje-exito oculto"></p>
+    </div>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase-config.js"></script>
